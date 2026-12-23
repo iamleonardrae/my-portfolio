@@ -1593,6 +1593,58 @@
             initInteractions();
         })();
     </script>
-
+<script>
+(() => {
+  if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
+  const PREVIEWS = {
+    'serverless laptop telemetry & finops pipeline': {
+      src: 'assets/laptop-monitor/dashboard.png',
+      caption: 'CloudWatch dashboard (ap-southeast-1) · Destroyed after test ($0.00)'
+    }
+  };
+  const bubble = document.createElement('div');
+  bubble.className = 'project-hover-callout';
+  bubble.setAttribute('role', 'tooltip');
+  bubble.innerHTML = '<img alt="Project preview"><div class="project-hover-callout__caption"></div>';
+  document.body.appendChild(bubble);
+  const img = bubble.querySelector('img');
+  const caption = bubble.querySelector('.project-hover-callout__caption');
+  let activeCard = null;
+  const positionBubble = (e) => {
+    const pad = 16;
+    const rect = bubble.getBoundingClientRect();
+    let x = e.clientX + pad;
+    let y = e.clientY + pad;
+    if (x + rect.width > window.innerWidth - pad) x = Math.max(pad, e.clientX - rect.width - pad);
+    if (y + rect.height > window.innerHeight - pad) y = Math.max(pad, e.clientY - rect.height - pad);
+    bubble.style.left = `${x}px`;
+    bubble.style.top = `${y}px`;
+  };
+  const wireCards = () => {
+    document.querySelectorAll('article, .project-card, [class*="project"]').forEach((card) => {
+      if (card.dataset.previewWired) return;
+      const heading = card.querySelector('h2, h3, h4');
+      if (!heading) return;
+      const config = PREVIEWS[heading.textContent.trim().toLowerCase()];
+      if (!config) return;
+      card.dataset.previewWired = 'true';
+      card.addEventListener('pointerenter', (e) => {
+        activeCard = card;
+        img.src = config.src;
+        img.alt = `${heading.textContent.trim()} preview`;
+        caption.textContent = config.caption;
+        bubble.classList.add('is-visible');
+        positionBubble(e);
+      });
+      card.addEventListener('pointermove', (e) => { if (activeCard === card) positionBubble(e); });
+      card.addEventListener('pointerleave', () => {
+        if (activeCard === card) { activeCard = null; bubble.classList.remove('is-visible'); }
+      });
+    });
+  };
+  wireCards();
+  new MutationObserver(wireCards).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 
 </body></html>
